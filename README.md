@@ -85,3 +85,10 @@ Original cool-white research notebook and distribution matrix visual direction i
 Additional context: [Model card](docs/model-card.md) and [a research article discussing PSI and performance-oriented stability monitoring](https://www.mdpi.com/2227-9091/7/2/53). Calibration uses 10 fixed probability bins. ECE is sample-weighted absolute difference between mean predicted probability and observed prevalence; Brier score is mean squared probability error. These finite-window estimates are descriptive and not tests of calibration. Both current metrics and observed probabilities are suppressed while labels are hidden.
 
 The label-delay switch simulates unavailable outcome metrics on the interface and selected export, not access control; outcomes remain available in the public synthetic fixture for reproducibility.
+
+## A 90-second investigation
+1. Select Covariate-only and inspect nuisance_z. Expand **Explain this PSI score, bin by bin**; the largest bin contribution exposes the part of the distribution driving the signal.
+2. Select Concept-only. PSI stays close to stable despite the large accuracy drop. Turn off outcome labels, and observe that the monitor can no longer establish performance.
+3. Select Mixed; change the illustrative thresholds and export the report. The thresholds do not retrain the model.
+
+For production context, see [Google's ML systems monitoring guidance](https://developers.google.com/machine-learning/crash-course/production-ml-systems/monitoring). This independent simulation illustrates separate monitoring signals, not a copy of Google's platform or a deployment policy. The displayed bin contributions exactly sum to PSI before rounding; the same fixed edges and pseudocounts apply.

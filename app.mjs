@@ -1,4 +1,4 @@
-import {experiment,policy} from './src/engine.mjs';
+import {experiment,policy,psiBreakdown} from './src/engine.mjs';
 const data=experiment(),$=id=>document.getElementById(id),fmt=x=>(x*100).toFixed(1)+'%',pp=x=>(x>=0?'+':'')+(x*100).toFixed(1)+' pp';
 let selected='covariate';
 const config=()=>({psiThreshold:Number($('psi').value),dropThreshold:Number($('drop').value)/100,labelsAvailable:$('labels').checked});
@@ -12,7 +12,7 @@ function render(){
  $('confusion').innerHTML=c.labelsAvailable?'<div class="matrix">'+[['TP','Correct positive',w.metrics.tp],['FP','False positive',w.metrics.fp],['FN','False negative',w.metrics.fn],['TN','Correct negative',w.metrics.tn]].map(([a,b,n])=>'<div class="'+(a==='FP'||a==='FN'?'err':'')+'"><small>'+a+' · '+b+'</small><b>'+n+'</b></div>').join('')+'</div>':'<div class="callout">Current labels have not arrived. Accuracy, F1 and confusion counts are unknown.</div>';
  $('outcomeNote').textContent=!c.labelsAvailable?'Distribution and prediction-score monitoring cannot establish performance without outcomes.':p.shifted.length&&!p.performance?'The current feature/score distribution crossed the PSI threshold, but the accuracy-drop threshold did not trigger.':!p.shifted.length&&p.performance?'The model deteriorated without a PSI breach. Input stability alone did not protect performance.':p.shifted.length&&p.performance?'Both signals crossed their thresholds. These observations do not prove a cause.':'Neither chosen threshold crossed. This is not a guarantee that all forms of shift are absent.';
  $('weights').innerHTML=data.model.w.map((v,i)=>'<div class="weight"><span>'+['signal_x','signal_y','nuisance_z'][i]+'</span><div class="bar"><i style="width:'+Math.min(100,Math.abs(v)/1.5*100).toFixed(1)+'%"></i></div><b>'+v.toFixed(3)+'</b></div>').join('');
- renderCalibration(w,c);const d=w.distributions[Number($('feature').value)];$('currentPsi').textContent='PSI '+d.value.toFixed(3);chart(d);
+ renderCalibration(w,c);const d=w.distributions[Number($('feature').value)];$('currentPsi').textContent='PSI '+d.value.toFixed(3);chart(d);renderBreakdown(d);
 }
 function renderCalibration(w,c){
  const baseline=data.reference.calibration,current=w.calibration;
@@ -29,3 +29,16 @@ function chart(d){const max=Math.max(.15,...d.p,...d.q),W=660,H=180,L=33,R=8,T=1
 for(const id of ['psi','drop','labels','feature'])$(id).addEventListener('input',render);
 $('export').onclick=()=>{const c=config(),report={schema:data.schema,synthetic:true,config:c,reference:data.reference,model:data.model,windows:data.windows.map(w=>({id:w.id,distributions:w.distributions,metrics:c.labelsAvailable?w.metrics:null,calibration:c.labelsAvailable?w.calibration:null,accuracyDelta:c.labelsAvailable?w.accuracyDelta:null,f1Delta:c.labelsAvailable?w.f1Delta:null,policy:policy(w,c)}))};const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));a.download='modelshift-monitoring-report.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
 render();
+
+function renderBreakdown(d){
+ const bins=psiBreakdown(d);
+ $('psi-rows').replaceChildren(...bins.map(b=>{
+  const tr=document.createElement('tr');
+  for(const [i,s] of [b.bin,fmt(b.reference),fmt(b.current),b.contribution.toFixed(4)].entries()){
+   const td=document.createElement(i===0?'th':'td');if(i===0)td.scope='row';td.textContent=s;tr.append(td);
+  }
+  return tr;
+ }));
+ const top=bins.reduce((a,b)=>b.contribution>a.contribution?b:a);
+ $('psi-summary').textContent='Sum of contributions: '+d.value.toFixed(4)+'. Largest: bin '+top.bin+' ('+top.contribution.toFixed(4)+'). Values depend on fixed reference edges and smoothing.';
+}

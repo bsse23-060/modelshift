@@ -12,3 +12,8 @@ test('unavailable labels suppress performance assertion',()=>{const w=experiment
 
 test('calibration estimates known Brier and weighted error; empty bins null',()=>{const m={w:[0,0,0],b:0},rows=[{x:[0,0,0],y:1},{x:[0,0,0],y:0}];const c=calibration(rows,m,10);assert.equal(c.brier,.25);assert.equal(c.ece,0);assert.equal(c.bins[5].count,2);assert.equal(c.bins[5].observedRate,.5);assert.equal(c.bins[0].observedRate,null);assert.throws(()=>calibration([],m));});
 test('concept shift changes probability quality despite identical scores',()=>{const e=experiment(),a=e.windows[0].calibration,b=e.windows[2].calibration;assert.deepEqual(a.bins.map(x=>[x.count,x.meanScore]),b.bins.map(x=>[x.count,x.meanScore]));assert.ok(b.brier>a.brier+.05);assert.ok(b.ece>a.ece);assert.equal(b.bins.reduce((s,x)=>s+x.count,0),700);});
+
+test('PSI bin decomposition is nonnegative and exactly reconstructs all windows',async()=>{
+ const {psiBreakdown,experiment}=await import('../src/engine.mjs');
+ for(const w of experiment().windows)for(const d of w.distributions){const bins=psiBreakdown(d);assert.equal(bins.length,10);assert.ok(bins.every(x=>x.contribution>=0));assert.ok(Math.abs(bins.reduce((s,b)=>s+b.contribution,0)-d.value)<1e-12);}
+});

@@ -4,3 +4,5 @@
 @media(max-width:520px){.intro,.heading{display:block}.stamp{margin:18px 0 0;transform:none;width:100%}.intro h1{font-size:45px;letter-spacing:-2px}.intro h1 em{letter-spacing:-1px}.control{gap:12px}.control label{font-size:11px}.control button{font-size:11px;padding:9px}.table-key{gap:7px;flex-wrap:wrap}.report,.aside{padding:13px}.metrics b{font-size:20px}.metrics span{font-size:9px}.feature-select strong{margin-left:0}.top-status{font-size:9px}.interpret{grid-template-columns:1fr}footer{flex-direction:column}.pill{white-space:normal}}
 
 .calibration-summary{font-weight:650;padding:12px 18px;background:#eef0fa;color:#354280;font-size:13px}.calibration .note{padding:0 18px 12px}.calibration th[scope=row]{text-align:left;color:inherit;font-weight:600}.calibration table{min-width:550px}
+
+.psi-breakdown{margin:1rem 0 0;border-top:1px solid #dce1ee;padding-top:.8rem}.psi-breakdown summary{cursor:pointer;font-weight:600}.psi-breakdown table{min-width:0;font-size:.8rem}.psi-breakdown .table-wrap{overflow:auto}

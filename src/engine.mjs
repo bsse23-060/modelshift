@@ -79,3 +79,8 @@ export function policy(window,{psiThreshold=.2,dropThreshold=.05,labelsAvailable
  const performance=labelsAvailable?window.accuracyDelta<=-dropThreshold:null;
  return {shifted,performance,decision:shifted.length&&performance===true?'Both signals':shifted.length?'Distribution signal':performance===true?'Performance signal':labelsAvailable?'No threshold crossed':'Performance unknown'};
 }
+
+// Each summand is nonnegative for positive, smoothed p and q.
+export function psiBreakdown(distribution){
+ return distribution.p.map((p,i)=>({bin:i+1,reference:p,current:distribution.q[i],contribution:(distribution.q[i]-p)*Math.log(distribution.q[i]/p)}));
+}
