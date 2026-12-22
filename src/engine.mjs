@@ -1,0 +1,66 @@
+// Reproducible synthetic counterfactual monitoring laboratory. No customer data.
+export const FEATURES=['signal_x','signal_y','nuisance_z'];
+export const REGIMES=[
+ {id:'stable',title:'Stable window',subtitle:'Independent baseline draw',detail:'New examples from the same data-generating process.'},
+ {id:'covariate',title:'Covariate-only shift',subtitle:'Nuisance feature displaced',detail:'The third feature is shifted by +2.5; the original labels and both informative features are unchanged.'},
+ {id:'concept',title:'Concept-only shift',subtitle:'Identical features, changed labels',detail:'A counterfactual label process reverses the effect of signal_x. The exact stable-window feature rows are reused.'},
+ {id:'mixed',title:'Mixed shift',subtitle:'Feature and label process change',detail:'signal_x moves by +1.5 and the response mechanism reverses its effect.'}
+];
+export function rng(seed=42){let s=seed>>>0;return ()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return (s+.5)/4294967296}}
+export function normal(r){return Math.sqrt(-2*Math.log(r()))*Math.cos(2*Math.PI*r())}
+export const sigmoid=x=>1/(1+Math.exp(-Math.max(-40,Math.min(40,x))));
+export function sample(seed,n){
+ const r=rng(seed);return Array.from({length:n},(_,i)=>{
+ const x=[normal(r),normal(r),normal(r)],u=r();
+ return {id:i,x,u,y:Number(u<sigmoid(1.8*x[0]+1.4*x[1]-.25))};
+ });
+}
+export function shifted(rows,regime){
+ return rows.map(row=>{const x=[...row.x];let y=row.y;
+ if(regime==='covariate')x[2]+=2.5;
+ if(regime==='mixed')x[0]+=1.5;
+ if(regime==='concept'||regime==='mixed')y=Number(row.u<sigmoid(-1.8*x[0]+1.4*x[1]-.25));
+ return {id:row.id,x,y,u:row.u};});
+}
+export function train(rows,{epochs=600,lr=.12,l2=.02}={}){
+ let w=[0,0,0],b=0;
+ for(let k=0;k<epochs;k++){
+  let gb=0,g=[0,0,0];
+  for(const row of rows){const p=sigmoid(b+row.x.reduce((s,x,i)=>s+x*w[i],0)),e=p-row.y;gb+=e;for(let i=0;i<3;i++)g[i]+=e*row.x[i]}
+  b-=lr*gb/rows.length;for(let i=0;i<3;i++)w[i]-=lr*(g[i]/rows.length+l2*w[i]);
+ }
+ return {w,b,epochs,lr,l2};
+}
+export function score(model,x){return sigmoid(model.b+x.reduce((s,v,i)=>s+v*model.w[i],0))}
+export function classification(rows,model){
+ let tp=0,tn=0,fp=0,fn=0;for(const row of rows){const pred=Number(score(model,row.x)>=.5);if(row.y===1){pred?tp++:fn++}else{pred?fp++:tn++}}
+ const accuracy=(tp+tn)/rows.length,precision=tp/(tp+fp||1),recall=tp/(tp+fn||1);return {tp,tn,fp,fn,accuracy,precision,recall,f1:2*precision*recall/(precision+recall||1),positiveRate:(tp+fn)/rows.length,predictedPositiveRate:(tp+fp)/rows.length}
+}
+export function quantile(xs,p){if(!xs.length||p<0||p>1)throw Error('invalid quantile');const a=[...xs].sort((a,b)=>a-b),h=(a.length-1)*p,i=Math.floor(h);return a[i]+(a[Math.min(i+1,a.length-1)]-a[i])*(h-i)}
+export function referenceBins(values,bins=10){if(bins<2||!Number.isInteger(bins))throw Error('invalid bins');return Array.from({length:bins-1},(_,i)=>quantile(values,(i+1)/bins))}
+export function histogram(values,edges,alpha=.5){
+ if(!values.length||alpha<=0||edges.some((v,i)=>!Number.isFinite(v)||(i>0&&v<edges[i-1])))throw Error('invalid histogram');
+ const counts=Array(edges.length+1).fill(0);
+ for(const v of values){if(!Number.isFinite(v))throw Error('invalid value');let k=0;while(k<edges.length&&v>=edges[k])k++;counts[k]++}
+ return counts.map(c=>(c+alpha)/(values.length+counts.length*alpha));
+}
+export function psi(reference,current,edges=referenceBins(reference),alpha=.5){
+ const p=histogram(reference,edges,alpha),q=histogram(current,edges,alpha);
+ return {p,q,edges,value:p.reduce((s,v,i)=>s+(q[i]-v)*Math.log(q[i]/v),0)};
+}
+export function experiment(){
+ const training=sample(17,2200),reference=sample(29,700),stable=sample(41,700),model=train(training),baseline=classification(reference,model);
+ const referenceScores=reference.map(row=>score(model,row.x));
+ const windows=REGIMES.map(r=>{
+  const rows=shifted(stable,r.id),metrics=classification(rows,model);
+  const distributions=FEATURES.map((feature,i)=>({feature,...psi(reference.map(row=>row.x[i]),rows.map(row=>row.x[i]))}));
+  distributions.push({feature:'prediction_score',...psi(referenceScores,rows.map(row=>score(model,row.x)))});
+  return {...r,n:rows.length,metrics,distributions,accuracyDelta:metrics.accuracy-baseline.accuracy,f1Delta:metrics.f1-baseline.f1};
+ });
+ return {schema:'modelshift.v1',synthetic:true,training:{n:training.length,seed:17},reference:{n:reference.length,seed:29,metrics:baseline},monitoring:{n:stable.length,seed:41},model,windows};
+}
+export function policy(window,{psiThreshold=.2,dropThreshold=.05,labelsAvailable=true}={}){
+ const shifted=window.distributions.filter(d=>d.value>=psiThreshold).map(d=>d.feature);
+ const performance=labelsAvailable?window.accuracyDelta<=-dropThreshold:null;
+ return {shifted,performance,decision:shifted.length&&performance===true?'Both signals':shifted.length?'Distribution signal':performance===true?'Performance signal':labelsAvailable?'No threshold crossed':'Performance unknown'};
+}

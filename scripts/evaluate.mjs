@@ -1,0 +1,2 @@
+import {experiment} from '../src/engine.mjs';import fs from 'node:fs';
+const r=experiment();fs.writeFileSync(new URL('../data/experiment.json',import.meta.url),JSON.stringify(r,(_,v)=>typeof v==="number"&&!Number.isInteger(v)?Number(v.toFixed(9)):v,2)+'\n');console.log(JSON.stringify({reference:r.reference,model:r.model,windows:r.windows.map(w=>({id:w.id,metrics:w.metrics,accuracyDelta:w.accuracyDelta,psi:w.distributions.map(d=>[d.feature,d.value])}))},null,2));

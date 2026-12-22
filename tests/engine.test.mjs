@@ -1,0 +1,11 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {sample,shifted,train,classification,quantile,referenceBins,histogram,psi,experiment,policy} from '../src/engine.mjs';
+test('sample is deterministic and seed-specific',()=>{assert.deepEqual(sample(1,15),sample(1,15));assert.notDeepEqual(sample(2,15),sample(1,15))});
+test('quantile interpolation and fixed reference edges',()=>{assert.equal(quantile([0,10],.25),2.5);assert.equal(referenceBins([1,2,3,4],4).length,3)});
+test('histogram includes tails and sums to one with smoothing',()=>{const h=histogram([-100,0,1,999],[0,1]);assert.ok(Math.abs(h.reduce((s,v)=>s+v,0)-1)<1e-12);assert.ok(h.every(v=>v>0))});
+test('PSI identical distribution is zero and separated distribution positive',()=>{const a=[1,2,3,4,5,6,7,8,9,10];assert.equal(psi(a,a).value,0);assert.ok(psi(a,a.map(v=>v+10)).value>1)});
+test('counterfactual regimes preserve intended fields',()=>{const x=sample(5,30),a=shifted(x,'covariate'),b=shifted(x,'concept');assert.deepEqual(a.map(r=>r.y),x.map(r=>r.y));assert.deepEqual(a.map(r=>r.x.slice(0,2)),x.map(r=>r.x.slice(0,2)));assert.deepEqual(b.map(r=>r.x),x.map(r=>r.x));assert.ok(b.some((r,i)=>r.y!==x[i].y));assert.ok(x.every((r,i)=>r.x[2]!==a[i].x[2]))});
+test('training discovers two informative coefficients',()=>{const m=train(sample(17,1000));assert.ok(m.w[0]>.5&&m.w[1]>.5);assert.ok(Math.abs(m.w[2])<.3)});
+test('classification matrix is partition',()=>{const rows=sample(3,50),m=train(sample(2,200));const r=classification(rows,m);assert.equal(r.tp+r.tn+r.fp+r.fn,50);assert.equal(r.accuracy,(r.tp+r.tn)/50)});
+test('concept-only covariate signal identical to stable but performance differs',()=>{const e=experiment(),a=e.windows[0],b=e.windows[2];assert.deepEqual(a.distributions,b.distributions);assert.ok(b.metrics.accuracy<a.metrics.accuracy-.15)});
+test('covariate-only shift crosses PSI threshold without equivalent performance collapse',()=>{const e=experiment(),w=e.windows[1];assert.ok(w.distributions.find(d=>d.feature==='nuisance_z').value>=.2);assert.ok(w.metrics.accuracy>=e.reference.metrics.accuracy-.05)});
+test('unavailable labels suppress performance assertion',()=>{const w=experiment().windows[2];assert.equal(policy(w,{labelsAvailable:false}).performance,null);assert.notEqual(policy(w,{labelsAvailable:false}).decision,'Performance signal')});

@@ -1,0 +1,25 @@
+import {experiment,policy} from './src/engine.mjs';
+const data=experiment(),$=id=>document.getElementById(id),fmt=x=>(x*100).toFixed(1)+'%',pp=x=>(x>=0?'+':'')+(x*100).toFixed(1)+' pp';
+let selected='covariate';
+const config=()=>({psiThreshold:Number($('psi').value),dropThreshold:Number($('drop').value)/100,labelsAvailable:$('labels').checked});
+function render(){
+ const c=config();$('psiValue').textContent=c.psiThreshold.toFixed(2);$('dropValue').textContent=(c.dropThreshold*100).toFixed(0)+' pp';
+ $('heatmap').innerHTML=data.windows.map(w=>{const p=policy(w,c),delta=c.labelsAvailable?pp(w.accuracyDelta):'Unknown';return '<tr class="'+(w.id===selected?'selected':'')+'"><td><button class="row-select" data-regime="'+w.id+'" aria-pressed="'+(w.id===selected)+'">'+w.title+'<small>'+w.subtitle+'</small></button></td>'+w.distributions.map(d=>'<td class="psi '+(d.value>=c.psiThreshold?'hot':'')+'">'+d.value.toFixed(3)+'</td>').join('')+'<td class="delta '+(!c.labelsAvailable?'unknown':p.performance?'bad':'')+'">'+delta+'</td><td><span class="pill '+(p.shifted.length||p.performance?'alert':'')+'">'+p.decision+'</span></td></tr>'}).join('');
+ $('heatmap').querySelectorAll('[data-regime]').forEach(btn=>btn.onclick=()=>{selected=btn.dataset.regime;const w=data.windows.find(x=>x.id===selected),d=w.distributions.findIndex(x=>x.value>=config().psiThreshold);$('feature').value=d>=0?d:0;render()});
+ const w=data.windows.find(w=>w.id===selected),p=policy(w,c);
+ $('regime').textContent=w.title;$('detail').textContent=w.detail;$('status').textContent=p.decision;$('status').className='pill '+(p.shifted.length||p.performance?'alert':'');
+ $('baseline').textContent=fmt(data.reference.metrics.accuracy);$('accuracy').textContent=c.labelsAvailable?fmt(w.metrics.accuracy):'—';$('f1').textContent=c.labelsAvailable?fmt(w.metrics.f1):'—';
+ $('confusion').innerHTML=c.labelsAvailable?'<div class="matrix">'+[['TP','Correct positive',w.metrics.tp],['FP','False positive',w.metrics.fp],['FN','False negative',w.metrics.fn],['TN','Correct negative',w.metrics.tn]].map(([a,b,n])=>'<div class="'+(a==='FP'||a==='FN'?'err':'')+'"><small>'+a+' · '+b+'</small><b>'+n+'</b></div>').join('')+'</div>':'<div class="callout">Current labels have not arrived. Accuracy, F1 and confusion counts are unknown.</div>';
+ $('outcomeNote').textContent=!c.labelsAvailable?'Distribution and prediction-score monitoring cannot establish performance without outcomes.':p.shifted.length&&!p.performance?'The current feature/score distribution crossed the PSI threshold, but the accuracy-drop threshold did not trigger.':!p.shifted.length&&p.performance?'The model deteriorated without a PSI breach. Input stability alone did not protect performance.':p.shifted.length&&p.performance?'Both signals crossed their thresholds. These observations do not prove a cause.':'Neither chosen threshold crossed. This is not a guarantee that all forms of shift are absent.';
+ $('weights').innerHTML=data.model.w.map((v,i)=>'<div class="weight"><span>'+['signal_x','signal_y','nuisance_z'][i]+'</span><div class="bar"><i style="width:'+Math.min(100,Math.abs(v)/1.5*100).toFixed(1)+'%"></i></div><b>'+v.toFixed(3)+'</b></div>').join('');
+ const d=w.distributions[Number($('feature').value)];$('currentPsi').textContent='PSI '+d.value.toFixed(3);chart(d);
+}
+function chart(d){const max=Math.max(.15,...d.p,...d.q),W=660,H=180,L=33,R=8,T=10,B=22,Y=H-T-B,dx=(W-L-R)/d.p.length;
+ let svg='<svg viewBox="0 0 660 180" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><g font-size="9" fill="#657192" font-family="monospace">';
+ for(let i=0;i<=4;i++){const value=max*i/4,y=T+Y*(1-i/4);svg+='<path d="M'+L+' '+y+'H'+(W-R)+'" stroke="#dce1ee"/><text x="'+(L-4)+'" y="'+(y+3)+'" text-anchor="end">'+(value*100).toFixed(0)+'%</text>'}
+ for(let i=0;i<d.p.length;i++){const start=L+i*dx,bar=dx*.33;for(const [j,v] of [d.p[i],d.q[i]].entries()){const h=Y*v/max;svg+='<rect x="'+(start+dx*.12+j*(bar+2))+'" y="'+(T+Y-h)+'" width="'+bar+'" height="'+h+'" fill="'+(j===0?'#adb8e2':'#586bc6')+'" rx="2"/>'}svg+='<text x="'+(start+dx/2)+'" y="174" text-anchor="middle">B'+(i+1)+'</text>'}
+ $('histogram').innerHTML=svg+'</g></svg>';
+}
+for(const id of ['psi','drop','labels','feature'])$(id).addEventListener('input',render);
+$('export').onclick=()=>{const c=config(),report={schema:data.schema,synthetic:true,config:c,reference:data.reference,model:data.model,windows:data.windows.map(w=>({id:w.id,distributions:w.distributions,metrics:c.labelsAvailable?w.metrics:null,accuracyDelta:c.labelsAvailable?w.accuracyDelta:null,f1Delta:c.labelsAvailable?w.f1Delta:null,policy:policy(w,c)}))};const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));a.download='modelshift-monitoring-report.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+render();
