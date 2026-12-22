@@ -8,6 +8,8 @@
 
 **Performance:** Reference accuracy 77.4%, F1 0.752; stable accuracy 78.0%; nuisance shift accuracy 79.0%; concept-only 47.4%; mixed 23.4%. See the reproducible raw JSON for counts. These deliberately constructed scenarios illustrate model monitoring behaviors, not predictive quality on real data.
 
+**Probability quality:** Brier score / ECE: reference 0.152 / 5.7%, stable 0.148 / 3.7%, covariate-only 0.148 / 4.4%, concept-only 0.347 / 28.1%, mixed 0.580 / 63.5%. Concept-only retains identical prediction scores but the outcomes change. Fixed bins and finite samples limit the interpretation of ECE. Current calibration is unknown without labels.
+
 **Policy:** PSI on ten frozen reference bins with 0.5-count additive smoothing, default warning 0.20. Accuracy decline of at least 5 percentage points versus reference triggers a separate performance signal. Neither setting is statistically calibrated. Univariate PSI can miss correlation changes; false positive signals can arise from finite sampling. Label delay is a display/export simulation only: the raw synthetic fixture contains all known outcomes for reproducibility. A no-signal decision does not prove safety.
 
 **Provenance:** Initial implementation and synthetic experiment created with AI assistance. No real-world performance claims or code license grant are made.

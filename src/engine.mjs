@@ -36,6 +36,21 @@ export function classification(rows,model){
  let tp=0,tn=0,fp=0,fn=0;for(const row of rows){const pred=Number(score(model,row.x)>=.5);if(row.y===1){pred?tp++:fn++}else{pred?fp++:tn++}}
  const accuracy=(tp+tn)/rows.length,precision=tp/(tp+fp||1),recall=tp/(tp+fn||1);return {tp,tn,fp,fn,accuracy,precision,recall,f1:2*precision*recall/(precision+recall||1),positiveRate:(tp+fn)/rows.length,predictedPositiveRate:(tp+fp)/rows.length}
 }
+// Fixed probability bins keep calibration comparable across windows.
+// Empty bins carry no estimates and are not counted in ECE.
+export function calibration(rows,model,bins=10){
+ if(!rows.length||!Number.isInteger(bins)||bins<2||bins>50)throw Error('invalid calibration input');
+ const bucket=Array.from({length:bins},(_,i)=>({low:i/bins,high:(i+1)/bins,count:0,prob:0,positive:0}));
+ let error=0;
+ for(const row of rows){
+  const p=score(model,row.x);
+  if(!Number.isFinite(p)||![0,1].includes(row.y))throw Error('invalid score or label');
+  const b=bucket[Math.min(bins-1,Math.floor(p*bins))];
+  b.count++;b.prob+=p;b.positive+=row.y;error+=(p-row.y)**2;
+ }
+ const reliability=bucket.map(b=>({low:b.low,high:b.high,count:b.count,meanScore:b.count?b.prob/b.count:null,observedRate:b.count?b.positive/b.count:null}));
+ return {brier:error/rows.length,ece:reliability.reduce((sum,b)=>sum+(b.count?b.count/rows.length*Math.abs(b.meanScore-b.observedRate):0),0),bins:reliability};
+}
 export function quantile(xs,p){if(!xs.length||p<0||p>1)throw Error('invalid quantile');const a=[...xs].sort((a,b)=>a-b),h=(a.length-1)*p,i=Math.floor(h);return a[i]+(a[Math.min(i+1,a.length-1)]-a[i])*(h-i)}
 export function referenceBins(values,bins=10){if(bins<2||!Number.isInteger(bins))throw Error('invalid bins');return Array.from({length:bins-1},(_,i)=>quantile(values,(i+1)/bins))}
 export function histogram(values,edges,alpha=.5){
@@ -55,9 +70,9 @@ export function experiment(){
   const rows=shifted(stable,r.id),metrics=classification(rows,model);
   const distributions=FEATURES.map((feature,i)=>({feature,...psi(reference.map(row=>row.x[i]),rows.map(row=>row.x[i]))}));
   distributions.push({feature:'prediction_score',...psi(referenceScores,rows.map(row=>score(model,row.x)))});
-  return {...r,n:rows.length,metrics,distributions,accuracyDelta:metrics.accuracy-baseline.accuracy,f1Delta:metrics.f1-baseline.f1};
+  return {...r,n:rows.length,metrics,calibration:calibration(rows,model),distributions,accuracyDelta:metrics.accuracy-baseline.accuracy,f1Delta:metrics.f1-baseline.f1};
  });
- return {schema:'modelshift.v1',synthetic:true,training:{n:training.length,seed:17},reference:{n:reference.length,seed:29,metrics:baseline},monitoring:{n:stable.length,seed:41},model,windows};
+ return {schema:'modelshift.v2',synthetic:true,training:{n:training.length,seed:17},reference:{n:reference.length,seed:29,metrics:baseline,calibration:calibration(reference,model)},monitoring:{n:stable.length,seed:41},model,windows};
 }
 export function policy(window,{psiThreshold=.2,dropThreshold=.05,labelsAvailable=true}={}){
  const shifted=window.distributions.filter(d=>d.value>=psiThreshold).map(d=>d.feature);

@@ -1,5 +1,5 @@
 {
-  "schema": "modelshift.v1",
+  "schema": "modelshift.v2",
   "synthetic": true,
   "training": {
     "n": 2200,
@@ -19,6 +19,82 @@
       "f1": 0.751572327,
       "positiveRate": 0.458571429,
       "predictedPositiveRate": 0.45
+    },
+    "calibration": {
+      "brier": 0.152094571,
+      "ece": 0.056711586,
+      "bins": [
+        {
+          "low": 0,
+          "high": 0.1,
+          "count": 76,
+          "meanScore": 0.051902289,
+          "observedRate": 0
+        },
+        {
+          "low": 0.1,
+          "high": 0.2,
+          "count": 74,
+          "meanScore": 0.152607321,
+          "observedRate": 0.175675676
+        },
+        {
+          "low": 0.2,
+          "high": 0.3,
+          "count": 79,
+          "meanScore": 0.245430309,
+          "observedRate": 0.101265823
+        },
+        {
+          "low": 0.3,
+          "high": 0.4,
+          "count": 78,
+          "meanScore": 0.351943544,
+          "observedRate": 0.269230769
+        },
+        {
+          "low": 0.4,
+          "high": 0.5,
+          "count": 78,
+          "meanScore": 0.44576817,
+          "observedRate": 0.512820513
+        },
+        {
+          "low": 0.5,
+          "high": 0.6,
+          "count": 64,
+          "meanScore": 0.551664838,
+          "observedRate": 0.546875
+        },
+        {
+          "low": 0.6,
+          "high": 0.7,
+          "count": 69,
+          "meanScore": 0.648605888,
+          "observedRate": 0.666666667
+        },
+        {
+          "low": 0.7,
+          "high": 0.8,
+          "count": 72,
+          "meanScore": 0.754364036,
+          "observedRate": 0.791666667
+        },
+        {
+          "low": 0.8,
+          "high": 0.9,
+          "count": 58,
+          "meanScore": 0.845896429,
+          "observedRate": 0.931034483
+        },
+        {
+          "low": 0.9,
+          "high": 1,
+          "count": 52,
+          "meanScore": 0.938447399,
+          "observedRate": 0.903846154
+        }
+      ]
     }
   },
   "monitoring": {
@@ -54,6 +130,82 @@
         "f1": 0.755555556,
         "positiveRate": 0.438571429,
         "predictedPositiveRate": 0.461428571
+      },
+      "calibration": {
+        "brier": 0.148058639,
+        "ece": 0.037325942,
+        "bins": [
+          {
+            "low": 0,
+            "high": 0.1,
+            "count": 86,
+            "meanScore": 0.054192624,
+            "observedRate": 0.034883721
+          },
+          {
+            "low": 0.1,
+            "high": 0.2,
+            "count": 88,
+            "meanScore": 0.148019898,
+            "observedRate": 0.079545455
+          },
+          {
+            "low": 0.2,
+            "high": 0.3,
+            "count": 71,
+            "meanScore": 0.251030271,
+            "observedRate": 0.14084507
+          },
+          {
+            "low": 0.3,
+            "high": 0.4,
+            "count": 67,
+            "meanScore": 0.349112349,
+            "observedRate": 0.313432836
+          },
+          {
+            "low": 0.4,
+            "high": 0.5,
+            "count": 65,
+            "meanScore": 0.454086058,
+            "observedRate": 0.430769231
+          },
+          {
+            "low": 0.5,
+            "high": 0.6,
+            "count": 67,
+            "meanScore": 0.548359258,
+            "observedRate": 0.507462687
+          },
+          {
+            "low": 0.6,
+            "high": 0.7,
+            "count": 68,
+            "meanScore": 0.650887642,
+            "observedRate": 0.647058824
+          },
+          {
+            "low": 0.7,
+            "high": 0.8,
+            "count": 54,
+            "meanScore": 0.746604862,
+            "observedRate": 0.722222222
+          },
+          {
+            "low": 0.8,
+            "high": 0.9,
+            "count": 82,
+            "meanScore": 0.850955831,
+            "observedRate": 0.853658537
+          },
+          {
+            "low": 0.9,
+            "high": 1,
+            "count": 52,
+            "meanScore": 0.938964271,
+            "observedRate": 0.980769231
+          }
+        ]
       },
       "distributions": [
         {
@@ -234,6 +386,82 @@
         "positiveRate": 0.438571429,
         "predictedPositiveRate": 0.471428571
       },
+      "calibration": {
+        "brier": 0.148381546,
+        "ece": 0.044012119,
+        "bins": [
+          {
+            "low": 0,
+            "high": 0.1,
+            "count": 85,
+            "meanScore": 0.054956385,
+            "observedRate": 0.035294118
+          },
+          {
+            "low": 0.1,
+            "high": 0.2,
+            "count": 84,
+            "meanScore": 0.14757975,
+            "observedRate": 0.083333333
+          },
+          {
+            "low": 0.2,
+            "high": 0.3,
+            "count": 75,
+            "meanScore": 0.251580658,
+            "observedRate": 0.133333333
+          },
+          {
+            "low": 0.3,
+            "high": 0.4,
+            "count": 67,
+            "meanScore": 0.353300968,
+            "observedRate": 0.313432836
+          },
+          {
+            "low": 0.4,
+            "high": 0.5,
+            "count": 59,
+            "meanScore": 0.454245209,
+            "observedRate": 0.355932203
+          },
+          {
+            "low": 0.5,
+            "high": 0.6,
+            "count": 71,
+            "meanScore": 0.547568795,
+            "observedRate": 0.549295775
+          },
+          {
+            "low": 0.6,
+            "high": 0.7,
+            "count": 68,
+            "meanScore": 0.652065559,
+            "observedRate": 0.661764706
+          },
+          {
+            "low": 0.7,
+            "high": 0.8,
+            "count": 56,
+            "meanScore": 0.747915793,
+            "observedRate": 0.696428571
+          },
+          {
+            "low": 0.8,
+            "high": 0.9,
+            "count": 79,
+            "meanScore": 0.851094147,
+            "observedRate": 0.848101266
+          },
+          {
+            "low": 0.9,
+            "high": 1,
+            "count": 56,
+            "meanScore": 0.937528024,
+            "observedRate": 0.982142857
+          }
+        ]
+      },
       "distributions": [
         {
           "feature": "signal_x",
@@ -413,6 +641,82 @@
         "positiveRate": 0.438571429,
         "predictedPositiveRate": 0.461428571
       },
+      "calibration": {
+        "brier": 0.346936718,
+        "ece": 0.280722894,
+        "bins": [
+          {
+            "low": 0,
+            "high": 0.1,
+            "count": 86,
+            "meanScore": 0.054192624,
+            "observedRate": 0.546511628
+          },
+          {
+            "low": 0.1,
+            "high": 0.2,
+            "count": 88,
+            "meanScore": 0.148019898,
+            "observedRate": 0.454545455
+          },
+          {
+            "low": 0.2,
+            "high": 0.3,
+            "count": 71,
+            "meanScore": 0.251030271,
+            "observedRate": 0.352112676
+          },
+          {
+            "low": 0.3,
+            "high": 0.4,
+            "count": 67,
+            "meanScore": 0.349112349,
+            "observedRate": 0.432835821
+          },
+          {
+            "low": 0.4,
+            "high": 0.5,
+            "count": 65,
+            "meanScore": 0.454086058,
+            "observedRate": 0.538461538
+          },
+          {
+            "low": 0.5,
+            "high": 0.6,
+            "count": 67,
+            "meanScore": 0.548359258,
+            "observedRate": 0.358208955
+          },
+          {
+            "low": 0.6,
+            "high": 0.7,
+            "count": 68,
+            "meanScore": 0.650887642,
+            "observedRate": 0.426470588
+          },
+          {
+            "low": 0.7,
+            "high": 0.8,
+            "count": 54,
+            "meanScore": 0.746604862,
+            "observedRate": 0.407407407
+          },
+          {
+            "low": 0.8,
+            "high": 0.9,
+            "count": 82,
+            "meanScore": 0.850955831,
+            "observedRate": 0.451219512
+          },
+          {
+            "low": 0.9,
+            "high": 1,
+            "count": 52,
+            "meanScore": 0.938964271,
+            "observedRate": 0.365384615
+          }
+        ]
+      },
       "distributions": [
         {
           "feature": "signal_x",
@@ -591,6 +895,82 @@
         "f1": 0.204747774,
         "positiveRate": 0.13,
         "predictedPositiveRate": 0.832857143
+      },
+      "calibration": {
+        "brier": 0.579969559,
+        "ece": 0.634522721,
+        "bins": [
+          {
+            "low": 0,
+            "high": 0.1,
+            "count": 5,
+            "meanScore": 0.072594848,
+            "observedRate": 0.4
+          },
+          {
+            "low": 0.1,
+            "high": 0.2,
+            "count": 22,
+            "meanScore": 0.15347469,
+            "observedRate": 0.181818182
+          },
+          {
+            "low": 0.2,
+            "high": 0.3,
+            "count": 25,
+            "meanScore": 0.258719559,
+            "observedRate": 0.24
+          },
+          {
+            "low": 0.3,
+            "high": 0.4,
+            "count": 24,
+            "meanScore": 0.351071174,
+            "observedRate": 0.125
+          },
+          {
+            "low": 0.4,
+            "high": 0.5,
+            "count": 41,
+            "meanScore": 0.446441661,
+            "observedRate": 0.170731707
+          },
+          {
+            "low": 0.5,
+            "high": 0.6,
+            "count": 41,
+            "meanScore": 0.55222374,
+            "observedRate": 0.146341463
+          },
+          {
+            "low": 0.6,
+            "high": 0.7,
+            "count": 55,
+            "meanScore": 0.647639049,
+            "observedRate": 0.127272727
+          },
+          {
+            "low": 0.7,
+            "high": 0.8,
+            "count": 87,
+            "meanScore": 0.753547185,
+            "observedRate": 0.16091954
+          },
+          {
+            "low": 0.8,
+            "high": 0.9,
+            "count": 125,
+            "meanScore": 0.856708098,
+            "observedRate": 0.096
+          },
+          {
+            "low": 0.9,
+            "high": 1,
+            "count": 275,
+            "meanScore": 0.955633013,
+            "observedRate": 0.109090909
+          }
+        ]
       },
       "distributions": [
         {

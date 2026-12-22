@@ -11,6 +11,7 @@ Does distribution drift always mean a deployed model is failing? Not necessarily
 - Train a deterministic regularised logistic classifier on 2,200 synthetic observations and freeze its weights.
 - Fit reference histogram edges on a separate 700-row holdout, then monitor four 700-row scenarios.
 - Compare a feature-by-window PSI heatmap, reference/current histograms, classifier outcome metrics, confusion counts and coefficient magnitudes.
+- Inspect fixed-width probability calibration bins, Brier score, expected calibration error (ECE), and sample counts to distinguish probability quality from binary accuracy.
 - Change PSI and accuracy-drop thresholds; turn off outcome labels to simulate delayed supervision.
 - Export a transparent synthetic monitoring report. Current performance values are omitted when labels are hidden.
 
@@ -81,4 +82,6 @@ PSI is univariate and may miss joint-distribution changes; quantile binning and 
 
 Original cool-white research notebook and distribution matrix visual direction inspired by general MLOps monitoring interfaces. No copied assets or private data. The initial implementation and synthetic scenarios were created with AI assistance; verify and extend the project before making personal authorship or performance claims.
 
-Additional context: [Model card](docs/model-card.md) and [a research article discussing PSI and performance-oriented stability monitoring](https://www.mdpi.com/2227-9091/7/2/53). The label-delay switch simulates unavailable outcome metrics on the interface and selected export, not access control; outcomes remain available in the public synthetic fixture for reproducibility.
+Additional context: [Model card](docs/model-card.md) and [a research article discussing PSI and performance-oriented stability monitoring](https://www.mdpi.com/2227-9091/7/2/53). Calibration uses 10 fixed probability bins. ECE is sample-weighted absolute difference between mean predicted probability and observed prevalence; Brier score is mean squared probability error. These finite-window estimates are descriptive and not tests of calibration. Both current metrics and observed probabilities are suppressed while labels are hidden.
+
+The label-delay switch simulates unavailable outcome metrics on the interface and selected export, not access control; outcomes remain available in the public synthetic fixture for reproducibility.

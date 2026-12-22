@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {sample,shifted,train,classification,quantile,referenceBins,histogram,psi,experiment,policy} from '../src/engine.mjs';
+import test from 'node:test';import assert from 'node:assert/strict';import {sample,shifted,train,classification,calibration,quantile,referenceBins,histogram,psi,experiment,policy} from '../src/engine.mjs';
 test('sample is deterministic and seed-specific',()=>{assert.deepEqual(sample(1,15),sample(1,15));assert.notDeepEqual(sample(2,15),sample(1,15))});
 test('quantile interpolation and fixed reference edges',()=>{assert.equal(quantile([0,10],.25),2.5);assert.equal(referenceBins([1,2,3,4],4).length,3)});
 test('histogram includes tails and sums to one with smoothing',()=>{const h=histogram([-100,0,1,999],[0,1]);assert.ok(Math.abs(h.reduce((s,v)=>s+v,0)-1)<1e-12);assert.ok(h.every(v=>v>0))});
@@ -9,3 +9,6 @@ test('classification matrix is partition',()=>{const rows=sample(3,50),m=train(s
 test('concept-only covariate signal identical to stable but performance differs',()=>{const e=experiment(),a=e.windows[0],b=e.windows[2];assert.deepEqual(a.distributions,b.distributions);assert.ok(b.metrics.accuracy<a.metrics.accuracy-.15)});
 test('covariate-only shift crosses PSI threshold without equivalent performance collapse',()=>{const e=experiment(),w=e.windows[1];assert.ok(w.distributions.find(d=>d.feature==='nuisance_z').value>=.2);assert.ok(w.metrics.accuracy>=e.reference.metrics.accuracy-.05)});
 test('unavailable labels suppress performance assertion',()=>{const w=experiment().windows[2];assert.equal(policy(w,{labelsAvailable:false}).performance,null);assert.notEqual(policy(w,{labelsAvailable:false}).decision,'Performance signal')});
+
+test('calibration estimates known Brier and weighted error; empty bins null',()=>{const m={w:[0,0,0],b:0},rows=[{x:[0,0,0],y:1},{x:[0,0,0],y:0}];const c=calibration(rows,m,10);assert.equal(c.brier,.25);assert.equal(c.ece,0);assert.equal(c.bins[5].count,2);assert.equal(c.bins[5].observedRate,.5);assert.equal(c.bins[0].observedRate,null);assert.throws(()=>calibration([],m));});
+test('concept shift changes probability quality despite identical scores',()=>{const e=experiment(),a=e.windows[0].calibration,b=e.windows[2].calibration;assert.deepEqual(a.bins.map(x=>[x.count,x.meanScore]),b.bins.map(x=>[x.count,x.meanScore]));assert.ok(b.brier>a.brier+.05);assert.ok(b.ece>a.ece);assert.equal(b.bins.reduce((s,x)=>s+x.count,0),700);});

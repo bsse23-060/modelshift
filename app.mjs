@@ -12,7 +12,13 @@ function render(){
  $('confusion').innerHTML=c.labelsAvailable?'<div class="matrix">'+[['TP','Correct positive',w.metrics.tp],['FP','False positive',w.metrics.fp],['FN','False negative',w.metrics.fn],['TN','Correct negative',w.metrics.tn]].map(([a,b,n])=>'<div class="'+(a==='FP'||a==='FN'?'err':'')+'"><small>'+a+' · '+b+'</small><b>'+n+'</b></div>').join('')+'</div>':'<div class="callout">Current labels have not arrived. Accuracy, F1 and confusion counts are unknown.</div>';
  $('outcomeNote').textContent=!c.labelsAvailable?'Distribution and prediction-score monitoring cannot establish performance without outcomes.':p.shifted.length&&!p.performance?'The current feature/score distribution crossed the PSI threshold, but the accuracy-drop threshold did not trigger.':!p.shifted.length&&p.performance?'The model deteriorated without a PSI breach. Input stability alone did not protect performance.':p.shifted.length&&p.performance?'Both signals crossed their thresholds. These observations do not prove a cause.':'Neither chosen threshold crossed. This is not a guarantee that all forms of shift are absent.';
  $('weights').innerHTML=data.model.w.map((v,i)=>'<div class="weight"><span>'+['signal_x','signal_y','nuisance_z'][i]+'</span><div class="bar"><i style="width:'+Math.min(100,Math.abs(v)/1.5*100).toFixed(1)+'%"></i></div><b>'+v.toFixed(3)+'</b></div>').join('');
- const d=w.distributions[Number($('feature').value)];$('currentPsi').textContent='PSI '+d.value.toFixed(3);chart(d);
+ renderCalibration(w,c);const d=w.distributions[Number($('feature').value)];$('currentPsi').textContent='PSI '+d.value.toFixed(3);chart(d);
+}
+function renderCalibration(w,c){
+ const baseline=data.reference.calibration,current=w.calibration;
+ $('calibration-summary').textContent='Reference Brier '+baseline.brier.toFixed(3)+' | ECE '+fmt(baseline.ece)+'; '+(c.labelsAvailable?'Current Brier '+current.brier.toFixed(3)+' | ECE '+fmt(current.ece):'Current probability quality unknown (labels pending).');
+ const pair=b=>b.count?fmt(b.meanScore)+' / '+fmt(b.observedRate):'No observations';
+ $('reliability').innerHTML=baseline.bins.map((b,i)=>'<tr><th scope="row">'+b.low.toFixed(1)+' - '+b.high.toFixed(1)+'</th><td>'+b.count+'</td><td>'+pair(b)+'</td><td>'+current.bins[i].count+'</td><td>'+ (c.labelsAvailable?pair(current.bins[i]):'Unknown')+'</td></tr>').join('');
 }
 function chart(d){const max=Math.max(.15,...d.p,...d.q),W=660,H=180,L=33,R=8,T=10,B=22,Y=H-T-B,dx=(W-L-R)/d.p.length;
  let svg='<svg viewBox="0 0 660 180" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><g font-size="9" fill="#657192" font-family="monospace">';
@@ -21,5 +27,5 @@ function chart(d){const max=Math.max(.15,...d.p,...d.q),W=660,H=180,L=33,R=8,T=1
  $('histogram').innerHTML=svg+'</g></svg>';
 }
 for(const id of ['psi','drop','labels','feature'])$(id).addEventListener('input',render);
-$('export').onclick=()=>{const c=config(),report={schema:data.schema,synthetic:true,config:c,reference:data.reference,model:data.model,windows:data.windows.map(w=>({id:w.id,distributions:w.distributions,metrics:c.labelsAvailable?w.metrics:null,accuracyDelta:c.labelsAvailable?w.accuracyDelta:null,f1Delta:c.labelsAvailable?w.f1Delta:null,policy:policy(w,c)}))};const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));a.download='modelshift-monitoring-report.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+$('export').onclick=()=>{const c=config(),report={schema:data.schema,synthetic:true,config:c,reference:data.reference,model:data.model,windows:data.windows.map(w=>({id:w.id,distributions:w.distributions,metrics:c.labelsAvailable?w.metrics:null,calibration:c.labelsAvailable?w.calibration:null,accuracyDelta:c.labelsAvailable?w.accuracyDelta:null,f1Delta:c.labelsAvailable?w.f1Delta:null,policy:policy(w,c)}))};const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));a.download='modelshift-monitoring-report.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
 render();
