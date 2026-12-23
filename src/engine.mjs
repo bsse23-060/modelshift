@@ -82,5 +82,5 @@ export function policy(window,{psiThreshold=.2,dropThreshold=.05,labelsAvailable
 
 // Each summand is nonnegative for positive, smoothed p and q.
 export function psiBreakdown(distribution){
- return distribution.p.map((p,i)=>({bin:i+1,reference:p,current:distribution.q[i],contribution:(distribution.q[i]-p)*Math.log(distribution.q[i]/p)}));
+ return distribution.p.map((p,i)=>({bin:i+1,lower:i===0?null:distribution.edges[i-1],upper:i===distribution.edges.length?null:distribution.edges[i],reference:p,current:distribution.q[i],contribution:(distribution.q[i]-p)*Math.log(distribution.q[i]/p)}));
 }

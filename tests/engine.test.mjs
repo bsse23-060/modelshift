@@ -17,3 +17,5 @@ test('PSI bin decomposition is nonnegative and exactly reconstructs all windows'
  const {psiBreakdown,experiment}=await import('../src/engine.mjs');
  for(const w of experiment().windows)for(const d of w.distributions){const bins=psiBreakdown(d);assert.equal(bins.length,10);assert.ok(bins.every(x=>x.contribution>=0));assert.ok(Math.abs(bins.reduce((s,b)=>s+b.contribution,0)-d.value)<1e-12);}
 });
+
+test('PSI intervals reflect exact reference edges and include both tails',async()=>{const {psiBreakdown}=await import('../src/engine.mjs');const d=psi([1,2,3,4],[0,2,3,9],[2,3]);const bins=psiBreakdown(d);assert.deepEqual(bins.map(({lower,upper})=>[lower,upper]),[[null,2],[2,3],[3,null]]);assert.ok(Math.abs(bins.reduce((s,b)=>s+b.reference,0)-1)<1e-12);});

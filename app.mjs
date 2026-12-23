@@ -34,7 +34,8 @@ function renderBreakdown(d){
  const bins=psiBreakdown(d);
  $('psi-rows').replaceChildren(...bins.map(b=>{
   const tr=document.createElement('tr');
-  for(const [i,s] of [b.bin,fmt(b.reference),fmt(b.current),b.contribution.toFixed(4)].entries()){
+  const range=(b.lower===null?'(-inf': '['+b.lower.toPrecision(5))+', '+(b.upper===null?'inf)':b.upper.toPrecision(5)+')');
+  for(const [i,s] of [b.bin,range,fmt(b.reference),fmt(b.current),b.contribution.toFixed(4)].entries()){
    const td=document.createElement(i===0?'th':'td');if(i===0)td.scope='row';td.textContent=s;tr.append(td);
   }
   return tr;
