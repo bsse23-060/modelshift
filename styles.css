@@ -6,3 +6,5 @@
 .calibration-summary{font-weight:650;padding:12px 18px;background:#eef0fa;color:#354280;font-size:13px}.calibration .note{padding:0 18px 12px}.calibration th[scope=row]{text-align:left;color:inherit;font-weight:600}.calibration table{min-width:550px}
 
 .psi-breakdown{margin:1rem 0 0;border-top:1px solid #dce1ee;padding-top:.8rem}.psi-breakdown summary{cursor:pointer;font-weight:600}.psi-breakdown table{min-width:0;font-size:.8rem}.psi-breakdown .table-wrap{overflow:auto}
+
+.custom-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}.custom-grid>div{min-width:0;display:grid;gap:5px}.custom-grid textarea{width:100%;font:inherit;min-width:0;resize:vertical;border:1px solid #7784a6;padding:10px;border-radius:6px}.custom-actions{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}.custom-actions button{padding:10px 12px;background:white;color:#34479b;border:1px solid currentColor;border-radius:5px;cursor:pointer}.custom-table{overflow:auto;max-width:100%}#custom-status{overflow-wrap:anywhere}

@@ -1,4 +1,4 @@
-import {experiment,policy,psiBreakdown} from './src/engine.mjs';
+import {experiment,policy,psiBreakdown,compareNumericWindows} from './src/engine.mjs';
 const data=experiment(),$=id=>document.getElementById(id),fmt=x=>(x*100).toFixed(1)+'%',pp=x=>(x>=0?'+':'')+(x*100).toFixed(1)+' pp';
 let selected='covariate';
 const config=()=>({psiThreshold:Number($('psi').value),dropThreshold:Number($('drop').value)/100,labelsAvailable:$('labels').checked});
@@ -43,3 +43,33 @@ function renderBreakdown(d){
  const top=bins.reduce((a,b)=>b.contribution>a.contribution?b:a);
  $('psi-summary').textContent='Sum of contributions: '+d.value.toFixed(4)+'. Largest: bin '+top.bin+' ('+top.contribution.toFixed(4)+'). Values depend on fixed reference edges and smoothing.';
 }
+
+let customRevision=0;
+function customCompare(){
+ $('custom-psi').replaceChildren();$('custom-psi-summary').textContent='';
+ try{
+   const result=compareNumericWindows($('reference-csv').value,$('current-csv').value);
+   $('custom-psi-summary').textContent=result.referenceCount+' reference rows · '+result.currentCount+' current rows.';
+   for(const d of result.distributions){
+     const tr=document.createElement('tr');
+     for(const [i,v] of [d.feature,d.value.toFixed(4),String(d.bins),d.value>=config().psiThreshold?'Threshold crossed':'Below threshold'].entries()){
+       const cell=document.createElement(i===0?'th':'td');if(i===0)cell.scope='row';cell.textContent=v;tr.append(cell);
+     }
+     $('custom-psi').append(tr);
+   }
+   $('custom-status').textContent='Distribution comparison only. A PSI signal does not establish prediction performance or causation.';
+ }catch(e){$('custom-status').textContent=e.message;}
+}
+for(const id of ['reference-csv','current-csv']){
+ $(id).addEventListener('input',()=>{customRevision++;$('custom-psi').replaceChildren();$('custom-psi-summary').textContent='';$('custom-status').textContent='Data changed. Compare again.';});
+}
+$('psi').addEventListener('input',()=>{if($('custom-psi').childElementCount)customCompare();});
+$('custom-compare').addEventListener('click',()=>{customRevision++;customCompare();});
+$('custom-real').addEventListener('click',async()=>{
+ const token=++customRevision;
+ try{
+   const r=await fetch('./data/bike-example.json');if(!r.ok)throw Error('Example data unavailable.');
+   const example=await r.json();if(token!==customRevision)return;
+   $('reference-csv').value=example.reference;$('current-csv').value=example.current;customCompare();
+ }catch(e){if(token===customRevision)$('custom-status').textContent=e.message;}
+});

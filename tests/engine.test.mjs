@@ -19,3 +19,15 @@ test('PSI bin decomposition is nonnegative and exactly reconstructs all windows'
 });
 
 test('PSI intervals reflect exact reference edges and include both tails',async()=>{const {psiBreakdown}=await import('../src/engine.mjs');const d=psi([1,2,3,4],[0,2,3,9],[2,3]);const bins=psiBreakdown(d);assert.deepEqual(bins.map(({lower,upper})=>[lower,upper]),[[null,2],[2,3],[3,null]]);assert.ok(Math.abs(bins.reduce((s,b)=>s+b.reference,0)-1)<1e-12);});
+
+test('arbitrary numeric CSV comparison handles named column order, constants and invalid cells',async()=>{
+ const {compareNumericWindows}=await import('../src/engine.mjs');
+ const a='x,z\n'+Array.from({length:10},(_,i)=>i+',5').join('\n');
+ const b='z,x\n'+Array.from({length:10},(_,i)=>'5,'+i).join('\n');
+ const same=compareNumericWindows(a,b);assert.deepEqual(same.distributions.map(d=>d.value),[0,0]);
+ for(const n of [4,6]){const shifted=compareNumericWindows(a,b.replaceAll('5,',n+','));assert.ok(shifted.distributions[1].value>1);}
+ assert.throws(()=>compareNumericWindows(a,b.replace('5,0',',0')),/non-numeric/);
+ assert.throws(()=>compareNumericWindows(a,b.replace('z,x','z,y')),/same named/);
+ const fs=await import('node:fs');const real=JSON.parse(fs.readFileSync(new URL('../data/bike-example.json',import.meta.url),'utf8'));
+ const result=compareNumericWindows(real.reference,real.current);assert.equal(result.referenceCount,31);assert.equal(result.currentCount,31);assert.equal(result.distributions.length,4);assert.ok(result.distributions.find(d=>d.feature==='temperature').value>1);
+});
