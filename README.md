@@ -13,6 +13,7 @@ Does distribution drift always mean a deployed model is failing? Not necessarily
 - Compare a feature-by-window PSI heatmap, reference/current histograms, classifier outcome metrics, confusion counts and coefficient magnitudes.
 - Inspect fixed-width probability calibration bins, Brier score, expected calibration error (ECE), and sample counts to distinguish probability quality from binary accuracy.
 - Change PSI and accuracy-drop thresholds; turn off outcome labels to simulate delayed supervision.
+- Compare your own plain numeric CSV windows (10–10,000 rows, 1–30 matching named columns), with finite-value, header, and shape validation, duplicate quantile handling, and a configurable PSI signal. The included real example derives January and July 2011 daily rides and normalized weather from [UCI Bike Sharing](https://doi.org/10.24432/C5W894), Fanaee-T (2013), CC BY 4.0. No unknown data is applied to the synthetic classifier, and PSI is not a measure of prediction quality.
 - Export a transparent synthetic monitoring report. Current performance values are omitted when labels are hidden.
 
 The application uses no actual customer data, external service, tracking, or paid API. The local model and synthetic experiments run in the browser.

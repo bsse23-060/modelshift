@@ -13,6 +13,10 @@ try{
  await page.locator('#labels').check();await page.locator('[data-regime=mixed]').click();assert.equal(await page.locator('#status').textContent(),'Both signals');
  await page.locator('#drop').fill('40');assert.equal(await page.locator('#status').textContent(),'Both signals');
  await page.locator('#feature').selectOption('3');assert.match(await page.locator('#currentPsi').textContent(),/PSI 1.178/);
+ await page.locator('#custom-real').click();await page.waitForFunction(()=>document.querySelectorAll('#custom-psi tr').length===4);
+ assert.match(await page.locator('#custom-psi-summary').textContent(),/31 reference rows · 31 current rows/);
+ assert.match(await page.locator('#custom-psi tr').nth(1).textContent(),/temperature.*Threshold crossed/);
+ await page.locator('#current-csv').fill('z\n1');await page.locator('#custom-compare').click();assert.equal(await page.locator('#custom-psi tr').count(),0);assert.match(await page.locator('#custom-status').textContent(),/10–10,000/);
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  const mobile=await browser.newPage({viewport:{width:390,height:844},isMobile:true,deviceScaleFactor:1,hasTouch:true});await mobile.goto(url);await mobile.locator('.row-select').first().waitFor();assert.ok(await mobile.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'mobile viewport must not overflow');if(process.env.CAPTURE==='1')await mobile.screenshot({path:path.join(root,'docs','mobile.png'),fullPage:true});
  console.log('Browser smoke passed: 4 monitoring windows, thresholds, label delay, report export, feature selection, mobile, zero external requests.');

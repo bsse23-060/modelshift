@@ -84,3 +84,32 @@ export function policy(window,{psiThreshold=.2,dropThreshold=.05,labelsAvailable
 export function psiBreakdown(distribution){
  return distribution.p.map((p,i)=>({bin:i+1,lower:i===0?null:distribution.edges[i-1],upper:i===distribution.edges.length?null:distribution.edges[i],reference:p,current:distribution.q[i],contribution:(distribution.q[i]-p)*Math.log(distribution.q[i]/p)}));
 }
+
+// Plain, bounded numeric CSV. Never interpret unknown features through the
+// synthetic classifier: this tool performs distribution comparison only.
+export function parseNumericWindow(text){
+ if(typeof text!=='string'||text.length>1000000)throw Error('CSV must be under 1 MB.');
+ const lines=text.trim().split(/\r?\n/),names=lines.shift().split(',').map(s=>s.trim());
+ if(names.length<1||names.length>30||new Set(names).size!==names.length||names.some(n=>! /^(?:[A-Za-z][A-Za-z0-9 _-]{0,63})$/.test(n)))throw Error('Provide unique plain-text feature names (1–30 columns).');
+ if(lines.length<10||lines.length>10000)throw Error('Provide 10–10,000 data rows in each window.');
+ const values=names.map(()=>[]);
+ for(const [i,line] of lines.entries()){
+  const cells=line.split(',').map(s=>s.trim());if(cells.length!==names.length)throw Error('Wrong number of fields at row '+(i+2)+'.');
+  cells.forEach((cell,j)=>{if(!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(cell))throw Error('Missing or non-numeric value at row '+(i+2)+'.');
+   const v=Number(cell);if(!Number.isFinite(v)||Math.abs(v)>1e15)throw Error('Value outside supported finite range at row '+(i+2)+'.');values[j].push(v);
+  });
+ }
+ return {names,n:lines.length,values};
+}
+export function compareNumericWindows(referenceCSV,currentCSV){
+ const ref=parseNumericWindow(referenceCSV),cur=parseNumericWindow(currentCSV);
+ if(ref.names.length!==cur.names.length||ref.names.some(n=>!cur.names.includes(n)))throw Error('The reference and current CSV must contain the same named columns.');
+ return {referenceCount:ref.n,currentCount:cur.n,distributions:ref.names.map((name,i)=>{
+   const a=ref.values[i],b=cur.values[cur.names.indexOf(name)];
+   // Repeated quantiles produce redundant empty bins. Collapse duplicates;
+   // retain an explicit equal-reference bin for constant reference features.
+   let edges=[...new Set(referenceBins(a))];
+   if(a.every(v=>v===a[0])){const v=a[0];edges=[v,v+Math.max(1e-12,Math.abs(v)*Number.EPSILON*2)];}
+   return {feature:name,...psi(a,b,edges),bins:edges.length+1};
+ })};
+}
