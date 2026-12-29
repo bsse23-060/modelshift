@@ -16,7 +16,15 @@ try{
  await page.locator('#custom-real').click();await page.waitForFunction(()=>document.querySelectorAll('#custom-psi tr').length===4);
  assert.match(await page.locator('#custom-psi-summary').textContent(),/31 reference rows · 31 current rows/);
  assert.match(await page.locator('#custom-psi tr').nth(1).textContent(),/temperature.*Threshold crossed/);
- await page.locator('#current-csv').fill('z\n1');await page.locator('#custom-compare').click();assert.equal(await page.locator('#custom-psi tr').count(),0);assert.match(await page.locator('#custom-status').textContent(),/10–10,000/);
+ assert.equal(await page.locator('#custom-export').isEnabled(),true);
+ await page.locator('#psi').fill('.8');
+ const customDownload=page.waitForEvent('download');await page.locator('#custom-export').click();
+ const customFile=await customDownload,customReport=JSON.parse(fs.readFileSync(await customFile.path(),'utf8'));
+ assert.equal(customFile.suggestedFilename(),'modelshift-custom-psi-report.json');assert.equal(customReport.schema,'modelshift.custom-psi.v1');
+ assert.equal(customReport.referenceCount,31);assert.equal(customReport.currentCount,31);assert.equal(customReport.psiThreshold,.8);
+ assert.equal(customReport.distributions.length,4);assert.ok(!('model' in customReport)&&!('reference' in customReport));
+ for(const dist of customReport.distributions){assert.ok(Math.abs(dist.psi-dist.bins.reduce((sum,b)=>sum+b.contribution,0))<1e-12);assert.equal(dist.thresholdCrossed,dist.psi>=.8);}
+ await page.locator('#current-csv').fill('z\n1');assert.equal(await page.locator('#custom-export').isDisabled(),true);await page.locator('#custom-compare').click();assert.equal(await page.locator('#custom-psi tr').count(),0);assert.match(await page.locator('#custom-status').textContent(),/10–10,000/);
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  const mobile=await browser.newPage({viewport:{width:390,height:844},isMobile:true,deviceScaleFactor:1,hasTouch:true});await mobile.goto(url);await mobile.locator('.row-select').first().waitFor();assert.ok(await mobile.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'mobile viewport must not overflow');if(process.env.CAPTURE==='1')await mobile.screenshot({path:path.join(root,'docs','mobile.png'),fullPage:true});
  console.log('Browser smoke passed: 4 monitoring windows, thresholds, label delay, report export, feature selection, mobile, zero external requests.');
