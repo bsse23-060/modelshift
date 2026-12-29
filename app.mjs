@@ -44,11 +44,26 @@ function renderBreakdown(d){
  $('psi-summary').textContent='Sum of contributions: '+d.value.toFixed(4)+'. Largest: bin '+top.bin+' ('+top.contribution.toFixed(4)+'). Values depend on fixed reference edges and smoothing.';
 }
 
-let customRevision=0;
-function customCompare(){
+let customRevision=0,customResult=null;
+const customExport=document.createElement('button');
+customExport.type='button';customExport.id='custom-export';customExport.textContent='Download PSI report (JSON)';
+customExport.disabled=true;document.querySelector('.custom-actions').append(customExport);
+function clearCustom(){
+ customResult=null;customExport.disabled=true;
  $('custom-psi').replaceChildren();$('custom-psi-summary').textContent='';
+}
+function customCompare(){
+ clearCustom();
  try{
-   const result=compareNumericWindows($('reference-csv').value,$('current-csv').value);
+   customResult=compareNumericWindows($('reference-csv').value,$('current-csv').value);
+   renderCustom();
+ }catch(e){$('custom-status').textContent=e.message;}
+}
+function renderCustom(){
+   if(!customResult)return;
+   const result=customResult;
+   $('custom-psi').replaceChildren();
+   customExport.disabled=false;
    $('custom-psi-summary').textContent=result.referenceCount+' reference rows · '+result.currentCount+' current rows.';
    for(const d of result.distributions){
      const tr=document.createElement('tr');
@@ -58,12 +73,17 @@ function customCompare(){
      $('custom-psi').append(tr);
    }
    $('custom-status').textContent='Distribution comparison only. A PSI signal does not establish prediction performance or causation.';
- }catch(e){$('custom-status').textContent=e.message;}
 }
+customExport.addEventListener('click',()=>{
+ if(!customResult)return;
+ const threshold=config().psiThreshold;
+ const report={schema:'modelshift.custom-psi.v1',scope:'distribution comparison only; no classifier or performance evaluation',psiThreshold:threshold,pseudocount:0.5,referenceCount:customResult.referenceCount,currentCount:customResult.currentCount,distributions:customResult.distributions.map(d=>({feature:d.feature,psi:d.value,thresholdCrossed:d.value>=threshold,bins:psiBreakdown(d)}))};
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));a.download='modelshift-custom-psi-report.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+});
 for(const id of ['reference-csv','current-csv']){
- $(id).addEventListener('input',()=>{customRevision++;$('custom-psi').replaceChildren();$('custom-psi-summary').textContent='';$('custom-status').textContent='Data changed. Compare again.';});
+ $(id).addEventListener('input',()=>{customRevision++;clearCustom();$('custom-status').textContent='Data changed. Compare again.';});
 }
-$('psi').addEventListener('input',()=>{if($('custom-psi').childElementCount)customCompare();});
+$('psi').addEventListener('input',()=>{renderCustom();});
 $('custom-compare').addEventListener('click',()=>{customRevision++;customCompare();});
 $('custom-real').addEventListener('click',async()=>{
  const token=++customRevision;
