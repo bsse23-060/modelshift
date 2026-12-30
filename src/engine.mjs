@@ -101,15 +101,35 @@ export function parseNumericWindow(text){
  }
  return {names,n:lines.length,values};
 }
+// The imported numbers are finite JavaScript doubles. [v, nextUp(v)) contains
+// exactly v, with no arbitrary decimal tolerance near zero or at large scales.
+function nextUp(value){
+ if(value===0)return Number.MIN_VALUE;
+ const bits=new DataView(new ArrayBuffer(8));
+ bits.setFloat64(0,value);
+ bits.setBigUint64(0,bits.getBigUint64(0)+(value>0?1n:-1n));
+ return bits.getFloat64(0);
+}
+
+function customReferenceEdges(values){
+ const cuts=referenceBins(values),edges=new Set();
+ for(let i=0;i<cuts.length;i++){
+  const v=cuts[i];
+  edges.add(v);
+  // Repeated quantiles are a point mass. With ordinary [low, high) bins,
+  // merely dropping duplicate edges groups v with values strictly above it.
+  // nextUp cannot pass the next distinct cut; Set also handles adjacency.
+  if(i+1<cuts.length && v===cuts[i+1])edges.add(nextUp(v));
+ }
+ return [...edges];
+}
+
 export function compareNumericWindows(referenceCSV,currentCSV){
  const ref=parseNumericWindow(referenceCSV),cur=parseNumericWindow(currentCSV);
  if(ref.names.length!==cur.names.length||ref.names.some(n=>!cur.names.includes(n)))throw Error('The reference and current CSV must contain the same named columns.');
  return {referenceCount:ref.n,currentCount:cur.n,distributions:ref.names.map((name,i)=>{
    const a=ref.values[i],b=cur.values[cur.names.indexOf(name)];
-   // Repeated quantiles produce redundant empty bins. Collapse duplicates;
-   // retain an explicit equal-reference bin for constant reference features.
-   let edges=[...new Set(referenceBins(a))];
-   if(a.every(v=>v===a[0])){const v=a[0];edges=[v,v+Math.max(1e-12,Math.abs(v)*Number.EPSILON*2)];}
+   const edges=customReferenceEdges(a);
    return {feature:name,...psi(a,b,edges),bins:edges.length+1};
  })};
 }
