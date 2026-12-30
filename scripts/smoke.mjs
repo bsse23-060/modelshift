@@ -24,6 +24,21 @@ try{
  assert.equal(customReport.referenceCount,31);assert.equal(customReport.currentCount,31);assert.equal(customReport.psiThreshold,.8);
  assert.equal(customReport.distributions.length,4);assert.ok(!('model' in customReport)&&!('reference' in customReport));
  for(const dist of customReport.distributions){assert.ok(Math.abs(dist.psi-dist.bins.reduce((sum,b)=>sum+b.contribution,0))<1e-12);assert.equal(dist.thresholdCrossed,dist.psi>=.8);}
+ // Compare the real example as a zero-heavy indicator, using only the visible inputs.
+ for(const id of ['reference-csv','current-csv']){
+   const field=page.locator('#'+id),lines=(await field.inputValue()).trim().split('\n');
+   await field.fill(['over_1900_rentals',...lines.slice(1).map(r=>Number(Number(r.split(',')[0])>1900))].join('\n'));
+ }
+ await page.locator('#custom-compare').click();
+ assert.match(await page.locator('#custom-psi tr').textContent(),/over_1900_rentals.*Threshold crossed/);
+ const indicatorDownload=page.waitForEvent('download');await page.locator('#custom-export').click();
+ const indicator=JSON.parse(fs.readFileSync(await (await indicatorDownload).path(),'utf8'));
+ const dist=indicator.distributions[0];
+ assert.equal(indicator.psiThreshold,.8);assert.ok(dist.thresholdCrossed);
+ assert.deepEqual(dist.bins.map(b=>b.reference),[.5,29.5,2.5].map(v=>v/32.5));
+ assert.deepEqual(dist.bins.map(b=>b.current),[.5,.5,31.5].map(v=>v/32.5));
+ assert.equal(dist.bins[1].lower,0);assert.equal(dist.bins[1].upper,Number.MIN_VALUE);
+ assert.equal(await page.locator('#custom-psi tr td').first().textContent(),dist.psi.toFixed(4));
  await page.locator('#current-csv').fill('z\n1');assert.equal(await page.locator('#custom-export').isDisabled(),true);await page.locator('#custom-compare').click();assert.equal(await page.locator('#custom-psi tr').count(),0);assert.match(await page.locator('#custom-status').textContent(),/10–10,000/);
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  const mobile=await browser.newPage({viewport:{width:390,height:844},isMobile:true,deviceScaleFactor:1,hasTouch:true});await mobile.goto(url);await mobile.locator('.row-select').first().waitFor();assert.ok(await mobile.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'mobile viewport must not overflow');if(process.env.CAPTURE==='1')await mobile.screenshot({path:path.join(root,'docs','mobile.png'),fullPage:true});

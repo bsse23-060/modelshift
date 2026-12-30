@@ -77,7 +77,7 @@ function renderCustom(){
 customExport.addEventListener('click',()=>{
  if(!customResult)return;
  const threshold=config().psiThreshold;
- const report={schema:'modelshift.custom-psi.v1',scope:'distribution comparison only; no classifier or performance evaluation',psiThreshold:threshold,pseudocount:0.5,referenceCount:customResult.referenceCount,currentCount:customResult.currentCount,distributions:customResult.distributions.map(d=>({feature:d.feature,psi:d.value,thresholdCrossed:d.value>=threshold,bins:psiBreakdown(d)}))};
+ const report={schema:'modelshift.custom-psi.v1',scope:'distribution comparison only; no classifier or performance evaluation',binningMethod:'reference deciles; repeated cuts isolate their exact numeric value',psiThreshold:threshold,pseudocount:0.5,referenceCount:customResult.referenceCount,currentCount:customResult.currentCount,distributions:customResult.distributions.map(d=>({feature:d.feature,psi:d.value,thresholdCrossed:d.value>=threshold,bins:psiBreakdown(d)}))};
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));a.download='modelshift-custom-psi-report.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 });
 for(const id of ['reference-csv','current-csv']){

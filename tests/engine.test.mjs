@@ -31,3 +31,42 @@ test('arbitrary numeric CSV comparison handles named column order, constants and
  const fs=await import('node:fs');const real=JSON.parse(fs.readFileSync(new URL('../data/bike-example.json',import.meta.url),'utf8'));
  const result=compareNumericWindows(real.reference,real.current);assert.equal(result.referenceCount,31);assert.equal(result.currentCount,31);assert.equal(result.distributions.length,4);assert.ok(result.distributions.find(d=>d.feature==='temperature').value>1);
 });
+
+// Validate against independent raw counts, not the production histogram helper.
+const numericCSV=(values)=>['value',...values].join('\n');
+const smoothCounts=counts=>counts.map(n=>(n+.5)/(counts.reduce((a,b)=>a+b,0)+.5*counts.length));
+test('real UCI high-rental indicator isolates a tied reference cut instead of reporting stable',async()=>{
+ const {compareNumericWindows}=await import('../src/engine.mjs');
+ const {readFileSync}=await import('node:fs');
+ const example=JSON.parse(readFileSync(new URL('../data/bike-example.json',import.meta.url),'utf8'));
+ const flag=csv=>csv.trim().split('\n').slice(1).map(row=>Number(Number(row.split(',')[0])>1900));
+ const a=flag(example.reference),b=flag(example.current);
+ assert.equal(a.reduce((x,y)=>x+y),2);assert.equal(b.reduce((x,y)=>x+y),31);
+ const d=compareNumericWindows(numericCSV(a),numericCSV(b)).distributions[0];
+ const p=smoothCounts([0,29,2]),q=smoothCounts([0,0,31]);
+ assert.deepEqual(d.p,p);assert.deepEqual(d.q,q);
+ assert.equal(d.value,p.reduce((s,v,i)=>s+(q[i]-v)*Math.log(q[i]/v),0));
+ assert.ok(d.value>.8);
+});
+test('constant reference handles adjacent representable values in both directions',async()=>{
+ const {compareNumericWindows}=await import('../src/engine.mjs');
+ for(const [v,below,above] of [[0,-Number.MIN_VALUE,Number.MIN_VALUE],[-1,-1-Number.EPSILON,-1+Number.EPSILON/2],[1,1-Number.EPSILON/2,1+Number.EPSILON],[1e14,1e14-.015625,1e14+.015625]]){
+   const ref=numericCSV(Array(10).fill(v)),cur=numericCSV([below,...Array(8).fill(v),above]);
+   const d=compareNumericWindows(ref,cur).distributions[0];
+   assert.deepEqual(d.edges,[v,above]);assert.deepEqual(d.p,smoothCounts([0,10,0]));
+   assert.deepEqual(d.q,smoothCounts([1,8,1]));assert.ok(d.value>0);
+   assert.equal(compareNumericWindows(ref,ref).distributions[0].value,0);
+ }
+});
+test('adjacent tied cuts share a boundary; quantile edges remain strictly increasing',async()=>{
+ const {compareNumericWindows}=await import('../src/engine.mjs');
+ const x=numericCSV([...Array(50).fill(-Number.MIN_VALUE),...Array(50).fill(0)]);
+ const d=compareNumericWindows(x,x).distributions[0];
+ assert.ok(d.edges.every((v,i)=>!i||v>d.edges[i-1]));assert.deepEqual(d.p,smoothCounts([0,50,50,0]));assert.equal(d.value,0);
+});
+test('distinct reference cuts retain the ordinary ten-bin PSI',async()=>{
+ const {compareNumericWindows}=await import('../src/engine.mjs');
+ const a=Array.from({length:31},(_,i)=>i/10),b=a.map(x=>x*x);
+ const d=compareNumericWindows(numericCSV(a),numericCSV(b)).distributions[0];
+ const original=psi(a,b);assert.deepEqual(d.edges,original.edges);assert.deepEqual(d.p,original.p);assert.deepEqual(d.q,original.q);
+});

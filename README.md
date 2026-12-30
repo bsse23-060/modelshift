@@ -13,7 +13,7 @@ Does distribution drift always mean a deployed model is failing? Not necessarily
 - Compare a feature-by-window PSI heatmap, reference/current histograms, classifier outcome metrics, confusion counts and coefficient magnitudes.
 - Inspect fixed-width probability calibration bins, Brier score, expected calibration error (ECE), and sample counts to distinguish probability quality from binary accuracy.
 - Change PSI and accuracy-drop thresholds; turn off outcome labels to simulate delayed supervision.
-- Compare your own plain numeric CSV windows (10–10,000 rows, 1–30 matching named columns), with finite-value, header, and shape validation, duplicate quantile handling, and a configurable PSI signal. The included real example derives January and July 2011 daily rides and normalized weather from [UCI Bike Sharing](https://doi.org/10.24432/C5W894), Fanaee-T (2013), CC BY 4.0. No unknown data is applied to the synthetic classifier, and PSI is not a measure of prediction quality.
+- Compare your own plain numeric CSV windows (10–10,000 rows, 1–30 matching named columns), with finite-value, header, and shape validation, tie-aware reference bins, and a configurable PSI signal. The included real example derives January and July 2011 daily rides and normalized weather from [UCI Bike Sharing](https://doi.org/10.24432/C5W894), Fanaee-T (2013), CC BY 4.0. No unknown data is applied to the synthetic classifier, and PSI is not a measure of prediction quality.
 - Export a transparent synthetic monitoring report. Current performance values are omitted when labels are hidden.
 
 The application uses no actual customer data, external service, tracking, or paid API. The local model and synthetic experiments run in the browser.
@@ -53,6 +53,8 @@ flowchart LR
 ```
 
 PSI divides the reference into ten quantile bins, and reuses those edges for the current window. Each bin receives 0.5 pseudocounts. PSI = sum((q_i − p_i) ln(q_i/p_i)) for smoothed reference proportions p and current proportions q. A score distribution comparison uses identical logic on classifier outputs. The default threshold 0.20 is a heuristic, not a statistical significance claim. Accuracy drop is compared to the held-out reference (default 5 percentage points). This is a research illustration, not a deployment policy recommendation.
+
+For the **custom CSV comparison**, a repeated reference decile cut at `v` gets a singleton bin: `[v, next representable number above v)`. Inputs are JavaScript binary64 values. This separates mass at a repeated reading from values strictly above it, even for zero or negative readings. For example, in the included real January/July windows, daily rentals exceed 1,900 on 2 of 31 January days and all 31 July days. Comparing those numeric indicators should flag the change, not group both 0 and 1 in one bin. Distinct quantile cuts use the ordinary fixed intervals; changes entirely within any such interval can still be invisible. The exported JSON records the method and exact bounds.
 
 ## Reproducible results
 
